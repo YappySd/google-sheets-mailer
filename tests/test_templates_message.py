@@ -77,3 +77,21 @@ def test_attachments_and_limits(tmp_path):
         build_message(letter(tmp_path, [f]), from_email="me@shop.example", max_attachments_mb=0.001)
     with pytest.raises(AttachmentProblem, match="нет файла"):
         build_message(letter(tmp_path, [tmp_path / "nope.pdf"]), from_email="me@shop.example")
+
+
+def test_unsubscribe_header_is_not_encoded(tmp_path):
+    long = Letter(
+        "to@x.example",
+        "Тема",
+        "<p>x</p>",
+        "x",
+        [],
+        "https://unsub.shop.example/u/" + "A" * 60 + ".signature123",
+    )
+    msg = build_message(long, from_email="me@shop.example", unsubscribe_mailto="u@shop.example")
+    raw = bytes(msg).decode()
+    assert "List-Unsubscribe: <https://unsub.shop.example/u/" + "A" * 60 in raw
+    assert "=?utf-8?q?" not in raw.split("List-Unsubscribe:")[1].split("List-Unsubscribe-Post")[0]
+    assert "List-Unsubscribe-Post: List-Unsubscribe=One-Click\n" in raw
+    smtp_raw = msg.as_bytes(policy=msg.policy.clone(linesep="\r\n"))
+    assert b"List-Unsubscribe: <https://unsub" in smtp_raw

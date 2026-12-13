@@ -5,12 +5,40 @@ from __future__ import annotations
 import mimetypes
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.policy import EmailPolicy
 from email.utils import formataddr, formatdate, make_msgid
 from pathlib import Path
 
 
 class AttachmentProblem(Exception):
     pass
+
+
+class MailPolicy(EmailPolicy):
+    """Обычная политика email, но заголовки отписки не кодируются.
+
+    Стандартная библиотека превращает длинную ссылку в =?utf-8?q?...?=, и тогда
+    Gmail не видит кнопку «Отписаться». Здесь ссылки переносятся только по запятой.
+    """
+
+    RAW = {"list-unsubscribe", "list-unsubscribe-post"}
+
+    def _raw(self, name, value) -> str:
+        parts = [p.strip() for p in str(value).split(",") if p.strip()]
+        return f"{name}: " + ("," + self.linesep + " ").join(parts) + self.linesep
+
+    def fold(self, name, value):
+        if name.lower() in self.RAW:
+            return self._raw(name, value)
+        return super().fold(name, value)
+
+    def fold_binary(self, name, value):
+        if name.lower() in self.RAW:
+            return self._raw(name, value).encode("ascii")
+        return super().fold_binary(name, value)
+
+
+MAIL_POLICY = MailPolicy()
 
 
 @dataclass
@@ -32,7 +60,7 @@ def build_message(
     unsubscribe_mailto: str = "",
     max_attachments_mb: float = 20.0,
 ) -> EmailMessage:
-    msg = EmailMessage()
+    msg = EmailMessage(policy=MAIL_POLICY)
     msg["From"] = formataddr((from_name, from_email)) if from_name else from_email
     msg["To"] = letter.to
     msg["Subject"] = letter.subject

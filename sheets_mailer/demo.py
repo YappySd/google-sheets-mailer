@@ -262,17 +262,16 @@ def run_demo(out: Path, smtp_port: int = SMTP_PORT, web_port: int = WEB_PORT) ->
         url = re.search(r"<(http[^>]+)>", msg["List-Unsubscribe"]).group(1)
         log(f"   письмо {first.name}, ссылка {url[:60]}...")
         with urllib.request.urlopen(url, timeout=5) as resp:  # страница с кнопкой
-            assert resp.status == 200
+            (out / "unsubscribe_confirm.html").write_bytes(resp.read())
         req = urllib.request.Request(url, data=b"List-Unsubscribe=One-Click", method="POST")
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            assert resp.status == 200
-        (out / "unsubscribe_page.html").write_bytes(urllib.request.urlopen(url, timeout=5).read())
+        with urllib.request.urlopen(req, timeout=5) as resp:  # нажатие кнопки
+            (out / "unsubscribe_done.html").write_bytes(resp.read())
 
         step("День 1, повторный запуск: лимит уже исчерпан")
         summary(campaign(smtp_transport()).run())
 
-        step("День 2: продолжаем с места остановки")
         day[0] = datetime(2026, 12, 15, 10, 0, tzinfo=TZ)
+        step("День 2: продолжаем с места остановки")
         summary(campaign(smtp_transport()).run())
 
         export_csv(sheet, out / "result.csv")
