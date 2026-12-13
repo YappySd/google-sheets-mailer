@@ -1,0 +1,77 @@
+# Настройки рассылки. Скопируйте в config.toml и поправьте под себя.
+# Пароли и секреты сюда не пишите: они в .env (см. .env.example).
+
+# Имя рассылки. По нему журнал понимает, кому это письмо уже ушло.
+# Для новой рассылки по той же таблице задайте новое имя.
+campaign = "zima-2026"
+journal_path = "data/journal.sqlite3"
+
+[sheet]
+backend = "google"                       # google или xlsx (локальный Excel)
+spreadsheet_id = "1AbCdEf...из-адреса-таблицы"
+worksheet = "Получатели"
+blacklist_worksheet = "Стоп-лист"         # создастся сам, если его нет
+credentials_file = "service_account.json" # или переменная GOOGLE_SERVICE_ACCOUNT_FILE
+# xlsx_path = "recipients.xlsx"           # для backend = "xlsx"
+
+# Как называются колонки в вашей таблице.
+# Служебные колонки (статус, время, ошибка...) скрипт допишет в шапку сам.
+[columns]
+email = "Email"
+attachments = "Вложение"   # имена файлов из attachments_dir через ;
+status = "Статус"
+sent_at = "Отправлено"
+message_id = "Message-ID"
+error = "Ошибка"
+attempts = "Попыток"
+
+# Короткие имена полей для шаблона: {{ name }} вместо {{ row["Имя"] }}.
+# Любая колонка таблицы и так доступна как {{ row["Название колонки"] }}.
+[fields]
+name = "Имя"
+company = "Компания"
+city = "Город"
+manager = "Менеджер"
+
+[statuses]
+sent = "отправлено"
+error = "ошибка"
+unsubscribed = "отписался"
+blacklisted = "стоп-лист"
+invalid = "неверный адрес"
+duplicate = "дубль"
+
+[message]
+from_email = "opt@your-shop.com.ua"
+from_name = "ТД «Затишок»"
+reply_to = "sales@your-shop.com.ua"
+subject = "{{ name }}, зимовий прайс для «{{ company }}»"
+template_dir = "templates"
+html_template = "letter.html"
+text_template = "letter.txt"           # если файла нет, текст соберётся из HTML
+attachments = []                       # общие вложения для всех, например ["files/price.pdf"]
+attachments_dir = "files"
+max_attachments_mb = 20
+
+[transport]
+kind = "smtp"            # smtp или gmail (Gmail API)
+host = "smtp.gmail.com"
+port = 587
+security = "starttls"    # starttls (587), ssl (465) или none
+gmail_token_file = "gmail_token.json"
+
+[limits]
+daily_limit = 400        # Gmail: до 500 в сутки, Google Workspace: до 2000
+per_run_limit = 0        # 0 = без ограничения на один запуск
+delay_min = 8            # пауза между письмами, секунды (случайная в этих пределах)
+delay_max = 20
+batch_size = 50          # после каждых N писем длинная пауза
+batch_pause = 120
+max_attempts = 3         # сколько раз пробовать строку с временной ошибкой
+timezone = "Europe/Kyiv" # по этому поясу считается «сегодня» для лимита
+
+[unsubscribe]
+base_url = "https://unsub.your-shop.com.ua"   # где доступен сервер отписки
+mailto = "unsubscribe@your-shop.com.ua"       # запасной вариант для List-Unsubscribe
+host = "0.0.0.0"
+port = 8080

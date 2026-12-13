@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+config.toml
+service_account.json
+client_secret*.json
+gmail_token.json
+data/
+logs/
+out/
